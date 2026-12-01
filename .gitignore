@@ -1,0 +1,21 @@
+# 忽略 Xcode 产物
+build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+*.ipa
+*.dSYM.zip
+*.dSYM
+out/
+Payout/
+
+# 依赖与系统文件
+Podfile.lock
+Pods/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+
+# 环境
+.env
+*.local

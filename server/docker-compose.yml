@@ -1,0 +1,38 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: st-gateway
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      - GATEWAY_UPSTREAM_KEY=${DEEPSEEK_API_KEY}
+      - TZ=${TZ:-Asia/Shanghai}
+    restart: unless-stopped
+
+  sillytavern:
+    image: ghcr.io/sillytavern/sillytavern:latest
+    container_name: sillytavern
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/home/node/app/data
+      - ./config.yaml:/home/node/app/config.yaml
+    environment:
+      - NODE_ENV=production
+      - TZ=${TZ:-Asia/Shanghai}
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: st-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - sillytavern
+    restart: unless-stopped
