@@ -31,7 +31,12 @@ if [ "$ok" -ne 1 ]; then
 fi
 
 unzip -q "$tmp/nm.zip" -d "$tmp/out"
-FRAMEWORK="$(find "$tmp/out" -maxdepth 3 -name 'NodeMobile.framework' -type d | head -1)"
+# 优先真机切片：NodeMobile.xcframework/ios-arm64/NodeMobile.framework
+FRAMEWORK="$(find "$tmp/out" -type d -path '*ios-arm64*' -name 'NodeMobile.framework' | head -1)"
+if [ -z "$FRAMEWORK" ]; then
+  FRAMEWORK="$(find "$tmp/out" -name 'NodeMobile.framework' -type d | head -1)"
+fi
+echo "使用 framework: $FRAMEWORK"
 if [ -z "$FRAMEWORK" ]; then
   echo "压缩包里没找到 NodeMobile.framework"
   exit 1

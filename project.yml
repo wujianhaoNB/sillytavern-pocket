@@ -48,5 +48,6 @@ targets:
 
     dependencies:
       - framework: Frameworks/NodeMobile.framework
-        embed: false
+        embed: true
         link: true
+        codeSign: false
