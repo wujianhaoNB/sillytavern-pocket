@@ -2,30 +2,19 @@ import SwiftUI
 
 @main
 struct SillyTavernPocketApp: App {
+    @StateObject private var engine = EngineController()
+
     var body: some Scene {
         WindowGroup {
-            RootView()
-        }
-    }
-}
-
-struct RootView: View {
-    @AppStorage("serverURL") private var serverURL: String = ""
-    @State private var showSetup: Bool = false
-
-    var body: some View {
-        ZStack {
-            if serverURL.isEmpty || showSetup {
-                SetupView(onSave: { url in
-                    serverURL = url
-                    showSetup = false
-                }, initial: serverURL)
-            } else {
-                BrowserView(urlString: serverURL, onChangeServer: { showSetup = true })
+            Group {
+                if engine.phase == .running {
+                    BrowserView(engine: engine)
+                } else {
+                    LauncherView(engine: engine)
+                }
             }
-        }
-        .onAppear {
-            if serverURL.isEmpty { showSetup = true }
+            .preferredColorScheme(.dark)
+            .onAppear { engine.prepare() }
         }
     }
 }

@@ -4,30 +4,48 @@ options:
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true
-  generateEmptyDirectories: true
+  groupSortPosition: top
 
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: ""
+    CLANG_ENABLE_OBJC_ARC: YES
     CODE_SIGN_STYLE: Manual
     CODE_SIGNING_ALLOWED: NO
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
 
 targets:
   SillyTavernPocket:
     type: application
     platform: iOS
     sources:
+      - path: SillyTavernPocket/Assets.xcassets
       - path: SillyTavernPocket
         excludes:
           - "Info.plist"
+          - "SillyTavernPocket-Bridging-Header.h"
+          - "Assets.xcassets"
+      # nodejs-project 以目录形式整体塞进 bundle
+      - path: nodejs-project
+        type: folder
+        buildPhase: resources
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.sillytavernpocket
         PRODUCT_NAME: SillyTavernPocket
         INFOPLIST_FILE: SillyTavernPocket/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+        SWIFT_OBJC_BRIDGING_HEADER: SillyTavernPocket/SillyTavernPocket-Bridging-Header.h
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_BITCODE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        SWIFT_EMIT_LOC_STRINGS: NO
+        # NodeMobile 是静态库，必须显式链接几个系统框架
+        OTHER_LDFLAGS: "$(inherited) -ObjC -lc++"
+        HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/Frameworks/NodeMobile.framework/Headers"
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(SRCROOT)/Frameworks/NodeMobile.framework"
+
+    dependencies:
+      - framework: Frameworks/NodeMobile.framework
+        embed: false
+        link: true

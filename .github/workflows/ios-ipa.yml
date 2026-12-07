@@ -1,0 +1,101 @@
+name: Build embedded IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      st_version:
+        description: SillyTavern 版本标签
+        required: false
+        default: "1.18.0"
+
+env:
+  ST_VERSION: ${{ github.event.inputs.st_version || '1.18.0' }}
+  NODE_MOBILE_VERSION: "18.20.4"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          node -v
+          npm -v
+
+      # ---------------- 1. 装引擎 ----------------
+
+      - name: Fetch SillyTavern source
+        run: |
+          set -euo pipefail
+          ST_VERSION="$ST_VERSION" node scripts/prepare-st.mjs --skip-install
+
+      - name: Install production deps
+        run: |
+          set -euo pipefail
+          cd nodejs-project/app
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error
+          cd ../..
+
+      - name: Patch for iOS runtime
+        run: node scripts/patch-st.mjs
+
+      - name: Verify gateway copy
+        run: |
+          set -euo pipefail
+          test -f nodejs-project/gateway/server.js || { echo "缺 nodejs-project/gateway/server.js"; exit 1; }
+          node --check nodejs-project/gateway/server.js
+          echo "gateway ok ($(wc -c < nodejs-project/gateway/server.js) bytes)"
+
+      # ---------------- 2. 装 UI 依赖 ----------------
+
+      - name: Fetch NodeMobile framework
+        run: bash scripts/fetch-node-mobile.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      # ---------------- 3. 编译 ----------------
+
+      - name: Build (unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project SillyTavernPocket.xcodeproj \
+            -scheme SillyTavernPocket \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      # ---------------- 4. 打 IPA ----------------
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/SillyTavernPocket.app"
+          test -d "$APP" || { echo "missing $APP"; find build -name '*.app' -maxdepth 6; exit 1; }
+          rm -rf Payout SillyTavernPocket-embedded-unsigned.ipa
+          mkdir -p Payout/Payload
+          cp -R "$APP" Payout/Payload/
+          (cd Payout && zip -qry ../SillyTavernPocket-embedded-unsigned.ipa Payload)
+          ls -lh SillyTavernPocket-embedded-unsigned.ipa
+          du -sh "$APP"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SillyTavernPocket-embedded-unsigned-ipa
+          path: SillyTavernPocket-embedded-unsigned.ipa
+          retention-days: 30
