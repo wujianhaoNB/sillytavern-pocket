@@ -8,7 +8,8 @@ options:
 
 settings:
   base:
-    SWIFT_VERSION: "5.9"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
     CLANG_ENABLE_OBJC_ARC: YES
     CODE_SIGN_STYLE: Manual
     CODE_SIGNING_ALLOWED: NO

@@ -24,11 +24,11 @@ final class EngineController: ObservableObject {
 
     // MARK: - 路径
 
-    static var documents: URL {
+    nonisolated static var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
-    static var stRoot: URL { documents.appendingPathComponent("st", isDirectory: true) }
-    static var gatewayConfig: URL { documents.appendingPathComponent("gateway-config.json") }
+    nonisolated static var stRoot: URL { documents.appendingPathComponent("st", isDirectory: true) }
+    nonisolated static var gatewayConfig: URL { documents.appendingPathComponent("gateway-config.json") }
 
     // MARK: - 入口
 
